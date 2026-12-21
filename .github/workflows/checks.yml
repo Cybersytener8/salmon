@@ -17,7 +17,26 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+      - run: GOOS=windows GOARCH=amd64 go build -trimpath -o "$RUNNER_TEMP/salmon.exe" .
+      - run: python3 -m compileall -q ../windows
+      - run: python3 ../windows/test_watch.py
       - run: docker build .
+  pwa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:pwa
   iphone:
     runs-on: macos-latest
     steps:
@@ -25,7 +44,7 @@ jobs:
       - run: brew install xcodegen
       - run: bash ios/test.sh
   testflight:
-    needs: [server, iphone]
+    needs: [server, pwa, iphone]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.TESTFLIGHT_ENABLED == 'true'
     runs-on: macos-latest
     concurrency: salmon-testflight

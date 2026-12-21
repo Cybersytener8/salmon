@@ -1,4 +1,15 @@
 .env*
+node_modules/
+__pycache__/
+test-results/
+playwright-report/
+Inbox/
+token
+iPhone.png
+Setup.png
+*.part
+*.key
+*.log
 *.pem
 *.p12
 *.mobileprovision

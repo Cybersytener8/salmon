@@ -1,0 +1,13 @@
+{
+  "name":"salmon-development",
+  "private":true,
+  "scripts":{
+    "dev":"cd server && go run -tags preview .",
+    "check:go":"cd server && go vet ./... && go test -count=1 ./...",
+    "build:preview":"cd server && go build -tags preview -o ../node_modules/salmon-preview.exe .",
+    "test:pwa":"npm run build:preview && node --test tests/pwa.test.mjs",
+    "test":"npm run check:go && python windows/test_watch.py && npm run test:pwa",
+    "status":"python windows/status.py"
+  },
+  "devDependencies":{"playwright":"1.66.1"}
+}
