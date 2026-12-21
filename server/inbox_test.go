@@ -37,3 +37,15 @@ func TestUpload(t *testing.T) {
 		t.Fatal("content")
 	}
 }
+
+func TestPWA(t *testing.T) {
+	h := http.NewServeMux()
+	inbox(h, t.TempDir(), strings.Repeat("x", 48))
+	for path, mime := range map[string]string{"/": "text/html", "/sw.js": "text/javascript", "/app.js": "text/javascript", "/manifest.webmanifest": "application/manifest+json", "/icon.png": "image/png"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), mime) || w.Body.Len() == 0 {
+			t.Fatal(path)
+		}
+	}
+}

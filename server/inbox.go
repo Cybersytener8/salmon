@@ -2,7 +2,7 @@ package main
 
 import (
 	"crypto/subtle"
-	_ "embed"
+	"embed"
 	"io"
 	"net/http"
 	"os"
@@ -15,16 +15,33 @@ import (
 //go:embed index.html
 var page string
 
+//go:embed icon.png manifest.webmanifest sw.js app.js
+var assets embed.FS
+
 const limit = 100 << 20
 
 var extension = regexp.MustCompile(`^\.[a-z0-9]{1,8}$`)
 
 func inbox(mux *http.ServeMux, dir, token string) {
+	for name, mime := range map[string]string{"icon.png": "image/png", "manifest.webmanifest": "application/manifest+json", "app.js": "text/javascript", "sw.js": "text/javascript"} {
+		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", mime)
+			w.Header().Set("Cache-Control", "no-cache")
+			data, _ := assets.ReadFile(name)
+			w.Write(data)
+		})
+	}
+	if cert := filepath.Join(filepath.Dir(os.Getenv("SALMON_CERT")), "Salmon.cer"); os.Getenv("SALMON_CERT") != "" {
+		mux.HandleFunc("GET /Salmon.cer", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/x-x509-ca-cert")
+			http.ServeFile(w, r, cert)
+		})
+	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
 		io.WriteString(w, page)
 	})
 	mux.HandleFunc("POST /v1/files", func(w http.ResponseWriter, r *http.Request) {

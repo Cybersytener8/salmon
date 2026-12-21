@@ -1,0 +1,5 @@
+{
+ "name":"Salmon","short_name":"Salmon","lang":"ru","id":"/","start_url":"/","scope":"/",
+ "display":"standalone","theme_color":"#102b38","background_color":"#102b38",
+ "icons":[{"src":"/icon.png","sizes":"1024x1024","type":"image/png"}]
+}

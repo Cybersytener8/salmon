@@ -1,38 +1,30 @@
 <!doctype html><html lang="ru"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salmon · Передача на ПК</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102b38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>Salmon</title>
 <style>
-body{background:#102b38;color:#fff;font:18px system-ui;margin:12vh auto;padding:24px;max-width:420px}
-b{color:#ff947a;letter-spacing:3px}h1{line-height:1.1}p{color:#bfced4}
-button,input{display:block;width:100%;box-sizing:border-box;padding:18px;border-radius:16px;font:inherit;margin:20px 0;color:inherit;background:#234451;border:0}
-button{font-weight:700;color:#102b38;background:#ff947a}button:disabled{opacity:.5}
+*{box-sizing:border-box}body{margin:auto;max-width:500px;background:#102b38;color:#f6f8f7;font:16px/1.5 system-ui;padding:calc(26px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:700}img{width:48px}
+h1{font-size:36px;line-height:1.1;letter-spacing:-1.4px;margin:52px 0 16px}
+p,details,small{color:#bad1da}button,input,label{font:inherit;border:0;border-radius:17px;padding:16px;color:inherit;background:#234453;width:100%}
+button,label{font-weight:600;cursor:pointer}button{margin:12px 0;background:#ff947a;color:#102b38}button:disabled{opacity:.45}
+label{display:block;text-align:center;border:1px dashed #7395a3;padding:28px 12px}input[type=file]{position:absolute;opacity:0;width:1px;height:1px;padding:0}
+#pc,#forget{background:transparent;font-size:14px;width:auto;color:#9be0d1;margin-left:auto;padding:10px 0}
+#forget{color:#bad1da}li{overflow-wrap:anywhere}ul{list-style:none;padding:0}progress{accent-color:#ff947a;width:100%}
+details{border-top:1px solid #31515c;padding-top:20px;margin-top:32px}output{color:#ffbcaa}
 </style>
-<b>SALMON</b><h1>Отправить на ПК</h1>
-<p>По домашней сети · до 100 МБ на файл</p>
-<input id="files" type="file" multiple>
-<button id="send">Отправить</button><output id="status" aria-live="polite"></output>
-<script>
-const key=location.hash.slice(1)||sessionStorage.getItem('key')
-if(key)sessionStorage.setItem('key',key)
-history.replaceState(null,'','/')
-const send=document.querySelector('#send'),files=document.querySelector('#files'),out=document.querySelector('#status')
-if(!key){send.disabled=true;out.textContent='Откройте QR-код с компьютера'}
-send.onclick=async()=>{
- const list=Array.from(files.files)
- if(!list.length){out.textContent='Выберите файлы';return}
- send.disabled=files.disabled=true
- let n=0
- try{
- for(const file of list){
- out.textContent='Отправка '+(n+1)+' из '+list.length
- if(!file.size||file.size>104857600)throw Error('Проверьте размер файла')
- const res=await fetch('/v1/files?name='+encodeURIComponent(file.name),{method:'POST',headers:{Authorization:'Bearer '+key},body:file})
- if(res.status!==201)throw Error(res.status===401?'Откройте новый QR-код':'Ошибка '+res.status)
- n++
- }
- files.value=''
- out.textContent='Сохранено на ПК файлов — '+n
- }catch(e){out.textContent='Сохранено '+n+'. '+e.message}
- finally{send.disabled=files.disabled=false}
-}
-</script></html>
+<header><img src="/icon.png" alt="">Salmon<button id="pc">Проверка…</button></header>
+<h1>Передать на ПК</h1>
+<form id="pair" hidden><p>На iPhone зажмите ссылку QR-кода в Камере, скопируйте её и вставьте сюда.</p>
+<input id="link" type="password" autocomplete="off" placeholder="Ссылка с компьютера" required><button>Подключить</button></form>
+<section id="upload" hidden><p>По домашнему Wi-Fi · до 100 МиБ на файл</p>
+<label for="files">＋ Выбрать документы или фото</label><input id="files" type="file" multiple>
+<ul id="list"></ul><button id="send" disabled>Отправить на компьютер</button>
+<progress id="progress" max="1" hidden></progress></section>
+<output id="status" aria-live="polite"></output>
+<details id="install"><summary>Установить на iPhone</summary><p>В Safari нажмите «Поделиться» → «На экран Домой». Включите «Открыть как веб-приложение», если этот параметр доступен, и нажмите «Добавить».</p></details>
+<button id="forget" hidden>Забыть подключение</button>
+<script src="/app.js"></script></html>
