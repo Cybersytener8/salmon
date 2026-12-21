@@ -26,4 +26,4 @@ open ios/Salmon.xcodeproj
 
 [Правила ИИ](AGENTS.md) · [Очередь задач](docs/backlog.md) · [Ответ API](contracts/health.json)
 
-GitHub Actions после публикации запускает проверки Linux и macOS при push и pull request. Деплой и отправка в App Store не настроены.
+GitHub Actions запускает проверки Linux и macOS при push и pull request. [Настройка автодеплоя и TestFlight](docs/release.md).

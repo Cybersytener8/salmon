@@ -9,5 +9,11 @@ DerivedData/
 server/server
 server/server.exe
 private/
+/ios/Generated/
+*.ipa
+*.xcarchive/
+*.p8
+*.cer
+*.provisionprofile
 *.gguf
 *.safetensors

@@ -1,5 +1,5 @@
 name: Checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -24,3 +24,46 @@ jobs:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: bash ios/test.sh
+  deploy:
+    needs: [server, iphone]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    concurrency: salmon-deploy
+    timeout-minutes: 15
+    env:
+      FLY_APP: ${{ vars.FLY_APP }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+      - run: test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - working-directory: server
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          [[ "$FLY_APP" =~ ^[a-z0-9-]+$ && -n "$FLY_API_TOKEN" ]]
+          flyctl deploy --app "$FLY_APP" --remote-only --ha=false
+      - run: |
+          curl -fsS --retry 5 --retry-all-errors --max-time 15 "https://$FLY_APP.fly.dev/v1/health" | jq -e '.status == "ok"'
+  testflight:
+    needs: deploy
+    if: vars.TESTFLIGHT_ENABLED == 'true'
+    runs-on: macos-latest
+    concurrency: salmon-testflight
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      - run: bash ios/upload.sh
+        env:
+          FLY_APP: ${{ vars.FLY_APP }}
+          BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

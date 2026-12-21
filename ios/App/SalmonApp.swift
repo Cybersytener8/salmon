@@ -38,11 +38,11 @@ struct ConnectionView: View {
         #if targetEnvironment(simulator) && DEBUG
         let fallback = "http://localhost:8080"
         #else
-        let fallback = ""
+        let fallback = Bundle.main.object(forInfoDictionaryKey: "SalmonAPIURL") as? String ?? ""
         #endif
         let address = ProcessInfo.processInfo.environment["SALMON_API_URL"] ?? fallback
         guard let url = URL(string: address), url.host != nil,
-              url.scheme == "https" || address == fallback && !fallback.isEmpty else {
+              url.scheme == "https" || address == "http://localhost:8080" && address == fallback else {
             message = "Укажите HTTPS-адрес в SALMON_API_URL"
             return
         }
