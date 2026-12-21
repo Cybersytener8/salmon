@@ -1,0 +1,13 @@
+.env*
+*.pem
+*.p12
+*.mobileprovision
+.DS_Store
+DerivedData/
+*.xcodeproj/
+.build/
+server/server
+server/server.exe
+private/
+*.gguf
+*.safetensors
