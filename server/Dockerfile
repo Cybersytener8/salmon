@@ -1,6 +1,6 @@
 FROM golang:1.25-alpine AS build
 WORKDIR /src
-COPY go.mod main.go ./
+COPY go.mod main.go inbox.go index.html ./
 RUN CGO_ENABLED=0 go build -trimpath -o /api .
 FROM scratch
 COPY --from=build /api /api

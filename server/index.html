@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salmon · Передача на ПК</title>
+<style>
+body{background:#102b38;color:#fff;font:18px system-ui;margin:12vh auto;padding:24px;max-width:420px}
+b{color:#ff947a;letter-spacing:3px}h1{line-height:1.1}p{color:#bfced4}
+button,input{display:block;width:100%;box-sizing:border-box;padding:18px;border-radius:16px;font:inherit;margin:20px 0;color:inherit;background:#234451;border:0}
+button{font-weight:700;color:#102b38;background:#ff947a}button:disabled{opacity:.5}
+</style>
+<b>SALMON</b><h1>Отправить на ПК</h1>
+<p>По домашней сети · до 100 МБ на файл</p>
+<input id="files" type="file" multiple>
+<button id="send">Отправить</button><output id="status" aria-live="polite"></output>
+<script>
+const key=location.hash.slice(1)||sessionStorage.getItem('key')
+if(key)sessionStorage.setItem('key',key)
+history.replaceState(null,'','/')
+const send=document.querySelector('#send'),files=document.querySelector('#files'),out=document.querySelector('#status')
+if(!key){send.disabled=true;out.textContent='Откройте QR-код с компьютера'}
+send.onclick=async()=>{
+ const list=Array.from(files.files)
+ if(!list.length){out.textContent='Выберите файлы';return}
+ send.disabled=files.disabled=true
+ let n=0
+ try{
+ for(const file of list){
+ out.textContent='Отправка '+(n+1)+' из '+list.length
+ if(!file.size||file.size>104857600)throw Error('Проверьте размер файла')
+ const res=await fetch('/v1/files?name='+encodeURIComponent(file.name),{method:'POST',headers:{Authorization:'Bearer '+key},body:file})
+ if(res.status!==201)throw Error(res.status===401?'Откройте новый QR-код':'Ошибка '+res.status)
+ n++
+ }
+ files.value=''
+ out.textContent='Сохранено на ПК файлов — '+n
+ }catch(e){out.textContent='Сохранено '+n+'. '+e.message}
+ finally{send.disabled=files.disabled=false}
+}
+</script></html>
